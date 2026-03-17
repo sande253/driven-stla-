@@ -1,0 +1,359 @@
+:root {
+    --driven-bg: #080d16;
+    --driven-panel: #0d1117;
+    --driven-panel-border: #1e293b;
+    --driven-text: #f8fafc;
+    --driven-secondary: #64748b;
+    --driven-green: #16a34a;
+    --driven-amber: #d97706;
+    --driven-red: #dc2626;
+    --driven-jeep: #c8a000;
+    --driven-citroen: #e4002b;
+    --driven-grid: rgba(255, 255, 255, 0.05);
+}
+
+* { box-sizing: border-box; }
+
+body {
+    background: var(--driven-bg);
+    color: var(--driven-text);
+    min-height: 100vh;
+    font-family: system-ui, -apple-system, sans-serif;
+}
+
+/* ── Nav ── */
+.driven-nav {
+    background: var(--driven-panel);
+    border-bottom: 0.5px solid var(--driven-panel-border);
+}
+
+/* ── Cards ── */
+.card-panel {
+    background: var(--driven-panel);
+    border: 0.5px solid var(--driven-panel-border);
+    border-radius: 10px;
+}
+
+/* ── Map stage — THIS IS THE KEY FIX ── */
+.map-stage {
+    position: relative;        /* tooltip positions relative to this */
+    width: 100%;
+    height: 580px;             /* fixed, tall enough to see India properly */
+    overflow: hidden;
+    border: 0.5px solid var(--driven-panel-border);
+    border-radius: 8px;
+    background: var(--driven-bg);
+}
+
+/*
+   THE COORDINATE FIX:
+   SVG must fill the container exactly.
+   width:100% height:100% makes SVG coordinates
+   match the rendered pixel positions — no offset.
+   Never use width:auto or max-height on the SVG itself.
+*/
+.map-stage svg {
+    width: 100%;
+    height: 100%;
+    display: block;            /* removes inline gap */
+}
+
+/* State paths */
+.map-stage svg path {
+    stroke: #1e293b;
+    stroke-width: 0.8px;
+    cursor: pointer;
+    transition: opacity 0.15s ease, stroke-width 0.1s ease;
+}
+
+.map-stage svg path:hover {
+    opacity: 1 !important;
+    stroke: #475569;
+    stroke-width: 1.5px;
+}
+
+/* ── Tooltip — position fixed to viewport, not relative ── */
+/*
+   SECOND COORDINATE FIX:
+   Use position:fixed and set top/left from
+   pageX/pageY in JS — not from SVG coordinates.
+   This eliminates the mouse vs dot offset entirely.
+*/
+.map-tooltip {
+    position: fixed;
+    background: #0f172a;
+    border: 0.5px solid #334155;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--driven-text);
+    pointer-events: none;
+    z-index: 9999;
+    min-width: 180px;
+    white-space: nowrap;
+}
+
+.map-tooltip.d-none { display: none !important; }
+
+.tooltip-title {
+    font-weight: 600;
+    font-size: 13px;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.tooltip-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 3px;
+    color: var(--driven-secondary);
+}
+
+.tooltip-row span:last-child {
+    color: var(--driven-text);
+    font-weight: 500;
+}
+
+.tooltip-conf {
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--driven-green);
+    letter-spacing: 1px;
+}
+
+/* ── Decision badge — the big word ── */
+.decision-badge {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    line-height: 1;
+}
+
+.decision-badge.ship { color: var(--driven-green); }
+.decision-badge.wait { color: var(--driven-amber); }
+.decision-badge.pull { color: var(--driven-red); }
+
+/* ── Confidence bar ── */
+.conf-bar-track {
+    width: 100%;
+    height: 5px;
+    background: var(--driven-panel-border);
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.conf-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.3s ease;
+}
+
+.conf-bar-fill.ship { background: var(--driven-green); }
+.conf-bar-fill.wait { background: var(--driven-amber); }
+.conf-bar-fill.pull { background: var(--driven-red); }
+
+/* ── Panel labels ── */
+.panel-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--driven-secondary);
+    margin-bottom: 4px;
+}
+
+.panel-value {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--driven-text);
+    margin-bottom: 0;
+}
+
+.panel-sub {
+    font-size: 12px;
+    color: var(--driven-secondary);
+    margin-bottom: 0;
+}
+
+/* ── Brand label ── */
+.brand-jeep  { color: var(--driven-jeep);    font-size: 11px; font-weight: 700; letter-spacing: 1px; }
+.brand-citroen { color: var(--driven-citroen); font-size: 11px; font-weight: 700; letter-spacing: 1px; }
+
+/* ── EMI range ── */
+.emi-value {
+    color: var(--driven-amber);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+/* ── Dispatch bars ── */
+.dispatch-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.dispatch-row-label {
+    font-size: 10px;
+    color: var(--driven-secondary);
+    width: 80px;
+    flex-shrink: 0;
+}
+
+.dispatch-track {
+    flex: 1;
+    height: 5px;
+    background: var(--driven-panel-border);
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.dispatch-fill-current     { height: 100%; background: #334155; border-radius: 2px; }
+.dispatch-fill-recommended { height: 100%; background: var(--driven-green); border-radius: 2px; transition: width 0.3s ease; }
+
+.dispatch-units {
+    font-size: 11px;
+    color: var(--driven-secondary);
+    width: 32px;
+    text-align: right;
+}
+.driven-grid .dispatch-row:nth-child(2n) .dispatch-track {
+    background: rgba(255, 255, 255, 0.05);
+    t
+}
+
+/* ── Competitive gap tags ── */
+.gap-entry {
+    margin-bottom: 8px;
+}
+
+.gap-competitor {
+    font-size: 12px;
+    color: var(--driven-secondary);
+    margin-bottom: 3px;
+}
+
+.gap-competitor strong {
+    color: var(--driven-text);
+    font-weight: 600;
+}
+
+.gap-tag {
+    display: inline-block;
+    background: #052e16;
+    color: var(--driven-green);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.3px;
+}
+
+/* ── Rationale text ── */
+.rationale-text {
+    font-size: 13px;
+    color: var(--driven-secondary);
+    line-height: 1.65;
+    margin-bottom: 0;
+}
+
+/* ── Panel dividers ── */
+.panel-divider {
+    border: none;
+    border-top: 0.5px solid var(--driven-panel-border);
+    margin: 12px 0;
+}
+
+/* ── Brand toggle ── */
+.brand-toggle {
+    display: flex;
+    background: #111827;
+    border: 0.5px solid var(--driven-panel-border);
+    border-radius: 6px;
+    padding: 2px;
+    gap: 2px;
+}
+
+.brand-btn {
+    background: transparent;
+    border: none;
+    color: var(--driven-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+}
+
+.brand-btn.active {
+    background: var(--driven-text);
+    color: var(--driven-bg);
+    font-weight: 600;
+}
+
+/* ── Legend ── */
+.legend-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 5px;
+    vertical-align: middle;
+}
+
+.legend-dot.green  { background: var(--driven-green); }
+.legend-dot.amber  { background: var(--driven-amber); }
+.legend-dot.red    { background: var(--driven-red); }
+
+.legend-overlay {
+    display: inline-block;
+    width: 22px;
+    height: 4px;
+    border-radius: 4px;
+    margin-right: 5px;
+    vertical-align: middle;
+    background: linear-gradient(90deg, #4a7dda, #f6b458);
+}
+
+/* ── Status pill ── */
+.status-pill {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #0a1020;
+}
+
+.status-pill.green { background: var(--driven-green); }
+.status-pill.amber { background: var(--driven-amber); }
+.status-pill.red   { background: var(--driven-red); }
+
+/* ── Recommendation panel border glow per state ── */
+.recommendation-panel.ship {
+    border-color: rgba(22, 163, 74, 0.4);
+}
+.recommendation-panel.wait {
+    border-color: rgba(217, 119, 6, 0.4);
+}
+.recommendation-panel.pull {
+    border-color: rgba(220, 38, 38, 0.4);
+}
+
+/* ── Progress bars (Bootstrap override) ── */
+.progress {
+    height: 6px;
+    background: rgba(30, 41, 59, 0.8);
+    border-radius: 3px;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--driven-bg); }
+::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 2px; }

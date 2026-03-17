@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-12">
+        <div class="card-panel p-3 p-md-4">
+            <h3 class="mb-1">Market Insights and Analytics</h3>
+            <p class="mb-0 text-secondary">A cleaner view of demand momentum, recommendation confidence, and exploitable regional gaps.</p>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="card-panel p-3 h-100">
+            <p class="text-secondary mb-1">Total recommended units</p>
+            <h4 class="kpi-value mb-0">{{ analytics.total_recommended_units }}</h4>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card-panel p-3 h-100">
+            <p class="text-secondary mb-1">Average confidence</p>
+            <h4 class="kpi-value mb-0">{{ analytics.average_confidence }}</h4>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-2">
+        <div class="card-panel p-3 h-100">
+            <p class="text-secondary mb-1">Average sell-through</p>
+            <h4 class="kpi-value mb-0">{{ analytics.average_sell_through }}%</h4>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-2">
+        <div class="card-panel p-3 h-100">
+            <p class="text-secondary mb-1">Regions tracked</p>
+            <h4 class="kpi-value mb-0">{{ analytics.total_regions }}</h4>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-2">
+        <div class="card-panel p-3 h-100">
+            <p class="text-secondary mb-1">Avg competitor gap intensity</p>
+            <h4 class="kpi-value mb-0">{{ analytics.average_gap_intensity }}/100</h4>
+        </div>
+    </div>
+
+    <div class="col-sm-5 col-lg-3">
+        <div class="card-panel p-3 h-100">
+            <h6 class="mb-1">Action Split</h6>
+            <p class="small text-secondary mb-2">Dispatch / Hold / Redirect mix.</p>
+            <div style="position:relative; height:200px;">
+                <canvas id="actionChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-7 col-lg-9">
+        <div class="card-panel p-3 h-100">
+            <h6 class="mb-1">Confidence by Region</h6>
+            <p class="small text-secondary mb-2">Monthly dispatch confidence score per region.</p>
+            <div style="position:relative; height:200px;">
+                <canvas id="confidenceChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="card-panel p-2 p-md-3">
+            <div class="accordion accordion-flush driven-accordion" id="analyticsAccordion">
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#demandDiagnostics" aria-expanded="false" aria-controls="demandDiagnostics">
+                            Demand Diagnostics
+                        </button>
+                    </h2>
+                    <div id="demandDiagnostics" class="accordion-collapse collapse" data-bs-parent="#analyticsAccordion">
+                        <div class="accordion-body">
+                            <div class="row g-3">
+                                <div class="col-lg-6">
+                                    <div class="card-panel p-3 h-100">
+                                        <h6 class="mb-2">Demand Direction Profile</h6>
+                                        <div style="position:relative; height:200px;">
+                                            <canvas id="demandDirectionChart"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-lg-6">
+                                    <div class="card-panel p-3 h-100">
+                                        <h6 class="mb-2">Dominant Buyer Class Distribution</h6>
+                                        <div style="position:relative; height:200px;">
+                                            <canvas id="buyerClassChart"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#dispatchOpportunities" aria-expanded="true" aria-controls="dispatchOpportunities">
+                            Dispatch Opportunities and Regional Detail
+                        </button>
+                    </h2>
+                    <div id="dispatchOpportunities" class="accordion-collapse collapse show" data-bs-parent="#analyticsAccordion">
+                        <div class="accordion-body">
+                            <h6 class="mb-3">Top Dispatch Opportunities This Month</h6>
+                            <div class="table-responsive mb-4">
+                                <table class="table table-dark table-hover align-middle">
+                                    <thead>
+                                    <tr>
+                                        <th>Region</th>
+                                        <th>Action</th>
+                                        <th>Variant</th>
+                                        <th>Volume</th>
+                                        <th>Confidence</th>
+                                        <th>Gap to exploit</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% for row in analytics.top_opportunities %}
+                                        <tr>
+                                            <td>{{ row.region }}</td>
+                                            <td><span class="status-pill {{ row.color|lower }}">{{ row.action }}</span></td>
+                                            <td>{{ row.recommended_variant }}</td>
+                                            <td>{{ row.recommended_volume }}</td>
+                                            <td>{{ row.confidence_score }}</td>
+                                            <td>{{ row.top_competitive_gap }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <h6 class="mb-3">Regional Recommendation Table</h6>
+                            <div class="table-responsive">
+                                <table class="table table-dark table-hover align-middle">
+                                    <thead>
+                                    <tr>
+                                        <th>Region</th>
+                                        <th>Action</th>
+                                        <th>Dominant buyer class</th>
+                                        <th>Variant</th>
+                                        <th>Volume</th>
+                                        <th>Confidence</th>
+                                        <th>Top gap</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% for row in regions %}
+                                        <tr>
+                                            <td>{{ row.region }}</td>
+                                            <td><span class="status-pill {{ row.color|lower }}">{{ row.action }}</span></td>
+                                            <td>{{ row.dominant_buyer_class }}</td>
+                                            <td>{{ row.recommended_variant }}</td>
+                                            <td>{{ row.recommended_volume }}</td>
+                                            <td>{{ row.confidence_score }}</td>
+                                            <td>{{ row.top_competitive_gap }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#competitiveGaps" aria-expanded="false" aria-controls="competitiveGaps">
+                            Competitive Gap Scanner
+                        </button>
+                    </h2>
+                    <div id="competitiveGaps" class="accordion-collapse collapse" data-bs-parent="#analyticsAccordion">
+                        <div class="accordion-body">
+                            <div class="table-responsive">
+                                <table class="table table-dark table-hover align-middle">
+                                    <thead>
+                                    <tr>
+                                        <th>Region</th>
+                                        <th>Pricing gap</th>
+                                        <th>Sentiment failure</th>
+                                        <th>Variant mismatch</th>
+                                        <th>Service hole</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody id="gapHeatTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+window.analyticsPayload = {{ analytics | tojson }};
+window.drivenRegions = {{ regions | tojson }};
+window.pageType = "analytics";
+</script>
+{% endblock %}
+
