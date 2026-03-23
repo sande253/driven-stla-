@@ -1,97 +1,237 @@
-{% extends "base.html" %}
+{% extends "base_v2.html" %}
 {% block content %}
-<div class="row g-4">
-    <div class="col-12">
-        <div class="d-flex flex-wrap justify-content-between align-items-center card-panel p-3 p-md-4">
-            <div>
-                <h3 class="mb-1">Regional Dispatch Intelligence War Room</h3>
-                <p class="text-secondary mb-0">Pre-dispatch control layer for Jeep and Citroen across 12 India priority markets.</p>
-            </div>
-            <div class="form-check form-switch mt-2 mt-md-0">
-                <input class="form-check-input" type="checkbox" role="switch" id="gapOverlayToggle">
-                <label class="form-check-label" for="gapOverlayToggle">Competitor weakness overlay</label>
-            </div>
-        </div>
-    </div>
 
-    <div class="col-lg-8">
-        <div class="card-panel p-3 p-md-4 h-100">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 class="mb-0">Regional Demand Map — India</h5>
-                <span class="small text-secondary">Click a state/city to load the dispatch card</span>
-            </div>
-
-            <!-- Inline India SVG Map -->
-            <div class="map-stage" id="mapStage">
-                {% include 'india_map.svg' %}
-            </div>
-
-            <!-- Tooltip -->
-            <div id="mapTooltip" class="map-tooltip d-none"></div>
-
-            <!-- Legend -->
-            <div class="d-flex flex-wrap gap-3 mt-3 small">
-                <span><span class="legend-dot green"></span> Dispatch</span>
-                <span><span class="legend-dot amber"></span> Hold</span>
-                <span><span class="legend-dot red"></span> Redirect</span>
-                <span><span class="legend-dot" style="background:#2a4a7f"></span> No coverage</span>
-                <span><span class="legend-overlay"></span> Competitor gap overlay</span>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-lg-4">
-        <div class="d-flex flex-column gap-3 h-100">
-            <div class="card-panel p-3">
-                <h5 class="mb-3">Region Snapshot</h5>
-                <div id="selectedRegionTitle" class="h6 mb-3 text-secondary">— select a region —</div>
-                <div class="mb-2 d-flex justify-content-between"><span>Sell-through</span><strong id="sellThroughValue"></strong></div>
-                <div class="progress mb-3"><div id="sellThroughBar" class="progress-bar"></div></div>
-
-                <div class="mb-2 d-flex justify-content-between"><span>Inquiry to booking</span><strong id="conversionValue"></strong></div>
-                <div class="progress mb-3"><div id="conversionBar" class="progress-bar bg-info"></div></div>
-
-                <div class="mb-2 d-flex justify-content-between"><span>Competitive gap intensity</span><strong id="gapValue"></strong></div>
-                <div class="progress mb-0"><div id="gapBar" class="progress-bar bg-warning"></div></div>
-            </div>
-
-            <div class="card-panel p-3 recommendation-panel" id="recommendationPanel">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <h5 class="mb-0"> Dispatch Card</h5>
-                    <div class="badge text-bg-secondary" id="actionBadge">—</div>
-                </div>
-                <div class="driven-grid">
-                    <p class="label mb-0">Dominant buyer class</p>
-                    <p class="value mb-0" id="buyerClass">—</p>
-                    <p class="label mb-0">Recommended variant</p>
-                    <p class="value mb-0" id="variant">—</p>
-                    <p class="label mb-0">Recommended volume</p>
-                    <p class="value mb-0" id="volume">—</p>
-                    <p class="label mb-0">EMI window</p>
-                    <p class="value mb-0" id="emi">—</p>
-                    <p class="label mb-0">Confidence score</p>
-                    <p class="value mb-0" id="confidence">—</p>
-                    <p class="label mb-0">Top competitive gap</p>
-                    <p class="value mb-0" id="topGap">—</p>
-                </div>
-                <div class="pt-2 mt-2 border-top border-secondary-subtle">
-                    <p class="mb-1 text-secondary">Rationale</p>
-                    <div class="small" id="rationale">Select a region on the map.</div>
-                </div>
-            </div>
-
-            <div class="card-panel p-3">
-                <h6 class="mb-2">Buyer Class Concentration</h6>
-                <div class="row g-2" id="buyerClassChips"></div>
-            </div>
-        </div>
-    </div>
+<!-- Top Bar -->
+<div class="top-bar">
+  <div class="top-bar-left">
+    <span class="top-bar-brand">DRIVEN</span>
+    <nav class="top-bar-nav">
+      <a href="/v2" class="nav-link active">War Room</a>
+      <a href="/analytics" class="nav-link">Market Insights</a>
+    </nav>
+  </div>
+  <div class="top-bar-center">
+    <span class="live-dot"></span>
+    <span class="live-label">Live · Updated <span id="lastUpdated">--:--</span></span>
+  </div>
+  <div class="top-bar-right">
+    <button class="tb-btn" id="btnAlerts">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      Alerts
+    </button>
+    <button class="tb-btn" id="btnExport">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Export
+    </button>
+    <button class="tb-btn tb-btn--primary" id="btnRefresh">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      Refresh
+    </button>
+    <span class="top-bar-meta">Stellantis India · {{ updated_at }}</span>
+  </div>
 </div>
+
+<!-- Dashboard Shell -->
+<div class="dash-grid">
+
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar">
+
+    <div class="sidebar-block">
+      <div class="sidebar-block-title">View Mode</div>
+      <div class="mode-pills" id="mapModePills">
+        <button class="mode-pill active" data-mode="demand">Demand</button>
+        <button class="mode-pill" data-mode="confidence">Confidence</button>
+        <button class="mode-pill" data-mode="gap">Gap</button>
+      </div>
+    </div>
+
+    <div class="sidebar-block">
+      <div class="sidebar-block-title">Filter · Action</div>
+      <div class="filter-pills" id="filterAction">
+        <button class="fpill active" data-filter="all">All</button>
+        <button class="fpill" data-filter="dispatch">Dispatch</button>
+        <button class="fpill" data-filter="hold">Hold</button>
+        <button class="fpill" data-filter="redirect">Redirect</button>
+      </div>
+    </div>
+
+    <div class="sidebar-block">
+      <div class="sidebar-block-title">Filter · Confidence</div>
+      <div class="filter-pills" id="filterConfidence">
+        <button class="fpill active" data-conf="all">All</button>
+        <button class="fpill" data-conf="high">≥75</button>
+        <button class="fpill" data-conf="mid">50–74</button>
+        <button class="fpill" data-conf="low">&lt;50</button>
+      </div>
+    </div>
+
+    <div class="sidebar-block sidebar-block--legend">
+      <div class="sidebar-block-title">Legend</div>
+      <div class="legend-list">
+        <div class="legend-row"><span class="legend-swatch swatch--dispatch"></span><span>Dispatch</span></div>
+        <div class="legend-row"><span class="legend-swatch swatch--hold"></span><span>Hold</span></div>
+        <div class="legend-row"><span class="legend-swatch swatch--redirect"></span><span>Redirect</span></div>
+        <div class="legend-row"><span class="legend-swatch swatch--none"></span><span>No coverage</span></div>
+      </div>
+      <div class="legend-note">Intensity encodes demand pressure</div>
+    </div>
+
+    <div class="sidebar-block">
+      <div class="sidebar-block-title">National Readiness</div>
+      <div class="readiness-grid">
+        <div class="readiness-cell">
+          <div class="readiness-num">120</div>
+          <div class="readiness-lbl">Markets</div>
+        </div>
+        <div class="readiness-cell">
+          <div class="readiness-num">360</div>
+          <div class="readiness-lbl">Staged</div>
+        </div>
+        <div class="readiness-cell">
+          <div class="readiness-num">102</div>
+          <div class="readiness-lbl">Ready</div>
+        </div>
+        <div class="readiness-cell">
+          <div class="readiness-num accent">3,635</div>
+          <div class="readiness-lbl">Rec. Units</div>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- CENTER PANEL -->
+  <main class="center">
+
+    <div class="map-card">
+      <div class="map-card-header">
+        <div class="map-card-title">Regional Demand Map — India</div>
+        <div class="map-hint">
+          <span class="hint-dot"></span>
+          Click a state to load its dispatch card
+        </div>
+      </div>
+      <div class="map-stage" id="mapStageV2">
+        {% include 'india_map.svg' %}
+      </div>
+      <div id="mapTooltipV2" class="map-tooltip"></div>
+    </div>
+
+    <div class="sparkline-card">
+      <div class="sparkline-header">
+        <span class="sparkline-title">National Demand Trend</span>
+        <span class="sparkline-period">Last 7 days</span>
+      </div>
+      <canvas id="demandSparkline"></canvas>
+    </div>
+
+  </main>
+
+  <!-- RIGHT PANEL -->
+  <aside class="right-panel">
+
+    <!-- Region header -->
+    <div class="region-header">
+      <div class="region-name" id="selectedRegionName">Select a region</div>
+      <div class="region-tag" id="selectedRegionTag"></div>
+    </div>
+
+    <!-- Gauges -->
+    <div class="gauge-row">
+      <div class="gauge-card">
+        <div class="gauge-lbl">Sell-through</div>
+        <div class="gauge-wrap">
+          <svg class="gauge-svg" viewBox="0 0 100 100">
+            <circle class="gauge-track" cx="50" cy="50" r="40"/>
+            <circle class="gauge-arc" id="arcSellThrough" cx="50" cy="50" r="40"/>
+            <text class="gauge-val" id="valSellThrough" x="50" y="46">--</text>
+            <text class="gauge-unit" x="50" y="58">%</text>
+          </svg>
+        </div>
+        <div class="gauge-delta" id="deltaSellThrough"></div>
+      </div>
+      <div class="gauge-card">
+        <div class="gauge-lbl">Comp. Gap</div>
+        <div class="gauge-wrap">
+          <svg class="gauge-svg" viewBox="0 0 100 100">
+            <circle class="gauge-track" cx="50" cy="50" r="40"/>
+            <circle class="gauge-arc gauge-arc--amber" id="arcGap" cx="50" cy="50" r="40"/>
+            <text class="gauge-val" id="valGap" x="50" y="46">--</text>
+            <text class="gauge-unit" x="50" y="58">/100</text>
+          </svg>
+        </div>
+        <div class="gauge-delta" id="deltaGap"></div>
+      </div>
+    </div>
+
+    <!-- Inquiry to Booking trend -->
+    <div class="trend-card">
+      <div class="trend-top">
+        <span class="trend-lbl">Inquiry → Booking</span>
+        <span class="trend-big" id="valConversion">--</span>
+      </div>
+      <canvas id="conversionTrendChart"></canvas>
+      <div class="trend-bottom">
+        <span class="trend-period-lbl">Last 6 weeks</span>
+        <span class="gauge-delta" id="deltaConversion"></span>
+      </div>
+    </div>
+
+    <!-- Dispatch card -->
+    <div class="dispatch-card" id="dispatchCard">
+      <div class="dc-header">
+        <div class="dc-title">Dispatch Card</div>
+        <div class="dc-badge" id="dcBadge">—</div>
+      </div>
+
+      <div class="dc-hero">
+        <div class="dc-hero-lbl">Recommended Volume</div>
+        <div class="dc-hero-num" id="dcVolume">--</div>
+        <div class="dc-progress-track">
+          <div class="dc-progress-fill" id="dcProgressFill"></div>
+        </div>
+        <div class="dc-progress-meta">of 500 monthly target</div>
+      </div>
+
+      <div class="dc-grid">
+        <div class="dc-cell">
+          <div class="dc-cell-lbl">Buyer Class</div>
+          <div class="dc-cell-val" id="dcBuyerClass">—</div>
+        </div>
+        <div class="dc-cell">
+          <div class="dc-cell-lbl">Variant</div>
+          <div class="dc-cell-val" id="dcVariant">—</div>
+        </div>
+        <div class="dc-cell">
+          <div class="dc-cell-lbl">EMI Window</div>
+          <div class="dc-cell-val" id="dcEmi">—</div>
+        </div>
+        <div class="dc-cell">
+          <div class="dc-cell-lbl">Confidence</div>
+          <div class="dc-cell-val" id="dcConfidence">—</div>
+        </div>
+      </div>
+
+      <div class="dc-rationale">
+        <div class="dc-rationale-header">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          AI Rationale
+        </div>
+        <div class="dc-rationale-body" id="dcRationale">Select a region to view the dispatch recommendation.</div>
+      </div>
+    </div>
+
+  </aside>
+
+</div><!-- /dash-grid -->
+
 {% endblock %}
 
 {% block scripts %}
 <script>
-window.drivenRegions = {{ regions | tojson }};
-window.pageType = "dashboard";
+  window.drivenRegions = {{ regions | tojson }};
+  window.pageType = "dashboard_v2";
 </script>
+<script src="{{ url_for('static', filename='app_v2.js') }}?v={{ range(1, 10000) | random }}"></script>
 {% endblock %}

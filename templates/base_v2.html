@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="DRIVEN regional automotive dispatch intelligence platform">
+    <title>DRIVEN | Dispatch Intelligence War Room</title>
+    <link href="{{ url_for('static', filename='style_v2.css') }}?v={{ range(1, 10000) | random }}" rel="stylesheet">
+</head>
+<body>
+    {% block content %}{% endblock %}
+    {% block scripts %}{% endblock %}
+</body>
+</html>

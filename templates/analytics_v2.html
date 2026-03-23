@@ -1,0 +1,293 @@
+{% extends "base_v2.html" %}
+{% block content %}
+
+<!-- Top Bar -->
+<div class="top-bar">
+  <div class="top-bar-left">
+    <span class="top-bar-brand">DRIVEN</span>
+    <nav class="top-bar-nav">
+      <a href="/v2" class="nav-link">War Room</a>
+      <a href="/analytics/v2" class="nav-link active">Market Insights</a>
+    </nav>
+  </div>
+  <div class="top-bar-center">
+    <span class="live-dot"></span>
+    <span class="live-label">Live · Updated <span id="lastUpdated">--:--</span></span>
+  </div>
+  <div class="top-bar-right">
+    <button class="tb-btn" id="btnSchedule">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Schedule Briefing
+    </button>
+    <button class="tb-btn" id="btnExportAnalytics">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Export CSV
+    </button>
+    <span class="top-bar-meta">Stellantis India · {{ updated_at }}</span>
+  </div>
+</div>
+
+<!-- Analytics Container -->
+<div class="analytics-container">
+
+  <!-- Section Nav -->
+  <nav class="section-nav">
+    <a href="#overview" class="section-nav-link active">Overview</a>
+    <a href="#opportunities" class="section-nav-link">Opportunities</a>
+    <a href="#regions" class="section-nav-link">Regions</a>
+    <a href="#resources" class="section-nav-link">Resources</a>
+  </nav>
+
+  <!-- Main Content -->
+  <div class="analytics-content">
+
+    <!-- KPI Bar -->
+    <section id="overview" class="analytics-section">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Units</div>
+          <div class="kpi-value">{{ analytics.total_recommended_units }}</div>
+          <div class="kpi-trend up">↑ +12% vs last month</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Avg Confidence</div>
+          <div class="kpi-value">{{ analytics.average_confidence }}</div>
+          <div class="kpi-trend up">↑ +3.2 pts</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Avg Sell-through</div>
+          <div class="kpi-value">{{ analytics.average_sell_through }}%</div>
+          <div class="kpi-trend down">↓ -1.5%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Markets</div>
+          <div class="kpi-value">{{ analytics.total_regions }}</div>
+          <div class="kpi-trend neutral">→ Stable</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Staged</div>
+          <div class="kpi-value">{{ analytics.total_resources }}</div>
+          <div class="kpi-trend up">↑ +8</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Ready</div>
+          <div class="kpi-value accent">{{ analytics.ready_resources }}</div>
+          <div class="kpi-trend up">↑ +5</div>
+        </div>
+      </div>
+
+      <!-- Action Split -->
+      <div class="insight-row">
+        <div class="insight-card large">
+          <div class="insight-header">
+            <h3 class="insight-title">Action Distribution</h3>
+            <div class="insight-meta">National dispatch readiness</div>
+          </div>
+          <div class="action-bar-container">
+            <div class="action-bar">
+              <div class="action-segment dispatch" style="width: {{ (analytics.actions.Dispatch / analytics.total_regions * 100)|round }}%">
+                <span class="action-label">Dispatch {{ analytics.actions.Dispatch }}</span>
+              </div>
+              <div class="action-segment hold" style="width: {{ (analytics.actions.Hold / analytics.total_regions * 100)|round }}%">
+                <span class="action-label">Hold {{ analytics.actions.Hold }}</span>
+              </div>
+              <div class="action-segment redirect" style="width: {{ (analytics.actions.Redirect / analytics.total_regions * 100)|round }}%">
+                <span class="action-label">Redirect {{ analytics.actions.Redirect }}</span>
+              </div>
+            </div>
+            <div class="action-percentages">
+              <span>{{ (analytics.actions.Dispatch / analytics.total_regions * 100)|round }}%</span>
+              <span>{{ (analytics.actions.Hold / analytics.total_regions * 100)|round }}%</span>
+              <span>{{ (analytics.actions.Redirect / analytics.total_regions * 100)|round }}%</span>
+            </div>
+          </div>
+          <div class="insight-callout">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            <span>{{ (analytics.actions.Dispatch / analytics.total_regions * 100)|round }}% of volume is dispatch-ready — highest in 6 weeks</span>
+          </div>
+        </div>
+
+        <div class="insight-card">
+          <div class="insight-header">
+            <h3 class="insight-title">Confidence Tiers</h3>
+            <div class="confidence-filters">
+              <button class="conf-filter active" data-tier="all">All</button>
+              <button class="conf-filter" data-tier="high">High</button>
+              <button class="conf-filter" data-tier="needs">Needs Attention</button>
+            </div>
+          </div>
+          <canvas id="confidenceChart" height="200"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Top Opportunities -->
+    <section id="opportunities" class="analytics-section">
+      <div class="section-header-bar">
+        <h2 class="section-title">Top Dispatch Opportunities</h2>
+        <div class="section-actions">
+          <input type="text" class="search-input" placeholder="Search regions..." id="searchOpportunities">
+          <button class="filter-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            Filter
+          </button>
+        </div>
+      </div>
+
+      <div class="opportunity-grid">
+        {% for opp in analytics.top_opportunities[:9] %}
+        <div class="opportunity-card" data-region="{{ opp.region }}">
+          <div class="opp-header">
+            <div class="opp-region">{{ opp.region }}</div>
+            <div class="opp-badge {{ opp.color }}">{{ opp.action }}</div>
+          </div>
+          <div class="opp-variant">{{ opp.recommended_variant }}</div>
+          <div class="opp-volume">{{ opp.recommended_volume }} <span class="opp-unit">units</span></div>
+          <div class="opp-footer">
+            <div class="opp-confidence">
+              <svg class="opp-radial" viewBox="0 0 36 36">
+                <circle cx="18" cy="18" r="16" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="3"/>
+                <circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="{{ opp.confidence_score }} 100" transform="rotate(-90 18 18)" stroke-linecap="round"/>
+                <text x="18" y="21" text-anchor="middle" font-size="10" font-weight="600" fill="currentColor">{{ opp.confidence_score }}</text>
+              </svg>
+              <span>Confidence</span>
+            </div>
+            <div class="opp-gap">{{ opp.top_competitive_gap }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <button class="expand-btn" id="showAllOpportunities">
+        Show all {{ analytics.top_opportunities|length }} opportunities
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+    </section>
+
+    <!-- Regional Table -->
+    <section id="regions" class="analytics-section">
+      <div class="section-header-bar">
+        <h2 class="section-title">Regional Recommendations</h2>
+        <div class="section-actions">
+          <input type="text" class="search-input" placeholder="Search regions..." id="searchRegions">
+          <select class="filter-select" id="filterAction">
+            <option value="all">All Actions</option>
+            <option value="Dispatch">Dispatch</option>
+            <option value="Hold">Hold</option>
+            <option value="Redirect">Redirect</option>
+          </select>
+          <select class="filter-select" id="filterTier">
+            <option value="all">All Tiers</option>
+            <option value="Primary">Primary</option>
+            <option value="Secondary">Secondary</option>
+            <option value="Tertiary">Tertiary</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table class="data-table" id="regionsTable">
+          <thead>
+            <tr>
+              <th class="sortable" data-sort="region">Region <span class="sort-icon">↕</span></th>
+              <th class="sortable" data-sort="tier">Tier <span class="sort-icon">↕</span></th>
+              <th class="sortable" data-sort="action">Action <span class="sort-icon">↕</span></th>
+              <th>Buyer Class</th>
+              <th>Variant</th>
+              <th class="sortable" data-sort="volume">Volume <span class="sort-icon">↕</span></th>
+              <th class="sortable" data-sort="confidence">Confidence <span class="sort-icon">↕</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in regions %}
+            <tr class="table-row {% if loop.index <= 5 %}highlight{% endif %}" data-region="{{ row.region }}">
+              <td class="region-cell">{{ row.region }}</td>
+              <td><span class="tier-badge">{{ row.market_tier }}</span></td>
+              <td><span class="action-pill {{ row.color }}">{{ row.action }}</span></td>
+              <td>{{ row.dominant_buyer_class }}</td>
+              <td class="variant-cell">{{ row.recommended_variant }}</td>
+              <td class="volume-cell">{{ row.recommended_volume }}</td>
+              <td class="confidence-cell">
+                <div class="confidence-bar-mini">
+                  <div class="confidence-fill" style="width: {{ row.confidence_score }}%"></div>
+                  <span>{{ row.confidence_score }}</span>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Resources -->
+    <section id="resources" class="analytics-section collapsed">
+      <div class="section-header-bar">
+        <h2 class="section-title">Resource Allocation Queue</h2>
+        <button class="collapse-btn" id="toggleResources">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+          Expand
+        </button>
+      </div>
+      <div class="resource-summary">
+        {{ analytics.ready_resources }} resources ready · Next ETA: 2 units in 4h
+      </div>
+      <div class="resource-content" style="display:none;">
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Resource ID</th>
+                <th>Region</th>
+                <th>Variant</th>
+                <th>Units</th>
+                <th>Readiness</th>
+                <th>ETA</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in analytics.resource_rows %}
+              <tr>
+                <td class="mono">{{ row.resource_id }}</td>
+                <td>{{ row.region }}</td>
+                <td>{{ row.variant }}</td>
+                <td>{{ row.suggested_units }}</td>
+                <td>{{ row.readiness_score }}</td>
+                <td>{{ row.eta_hours }}h</td>
+                <td><span class="status-badge">{{ row.allocation_status }}</span></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<!-- Region Detail Drawer -->
+<div class="detail-drawer" id="regionDrawer">
+  <div class="drawer-header">
+    <h3 class="drawer-title" id="drawerRegionName">Region Details</h3>
+    <button class="drawer-close" id="closeDrawer">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="drawer-content" id="drawerContent">
+    <!-- Content loaded dynamically -->
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+window.analyticsPayload = {{ analytics | tojson }};
+window.drivenRegions = {{ regions | tojson }};
+window.pageType = "analytics_v2";
+</script>
+<script src="{{ url_for('static', filename='analytics_v2.js') }}?v={{ range(1, 10000) | random }}"></script>
+{% endblock %}

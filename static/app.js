@@ -2,201 +2,249 @@ function toTitle(text) {
     return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-// Map city → SVG state id — Simplemaps in.svg uses INXX (no hyphen) format
 const cityStateMap = {
-    "Delhi NCR":  "INDL",
-    "Mumbai":     "INMH",
-    "Bangalore":  "INKA",
-    "Hyderabad":  "INTG",
-    "Pune":       "INMH",
-    "Jaipur":     "INRJ",
-    "Indore":     "INMP",
-    "Surat":      "INGJ",
+    "Delhi NCR": "INDL",
+    "Mumbai": "INMH",
+    "Bangalore": "INKA",
+    "Hyderabad": "INTG",
+    "Pune": "INMH",
+    "Jaipur": "INRJ",
+    "Indore": "INMP",
+    "Surat": "INGJ",
     "Coimbatore": "INTN",
-    "Kochi":      "INKL",
-    "Lucknow":    "INUP",
+    "Kochi": "INKL",
+    "Lucknow": "INUP",
     "Chandigarh": "INPB",
 };
 
-// Colors per action
 const actionColors = {
-    green:  "#27c676",
-    amber:  "#f3b64d",
-    red:    "#ef5d5d",
+    green: "#27c676",
+    amber: "#f3b64d",
+    red: "#ef5d5d",
 };
 
 const overlayColor = "#f6b458";
 const baseStateColor = "#1e3256";
-const hoverStateColor = "#2e4f80";
+let activeStateId = null;
 
 function computeGapIntensity(region) {
     const values = Object.values(region.competitor_gaps);
-    return Math.round(values.reduce((acc, x) => acc + x, 0) / values.length);
+    return Math.round(values.reduce((acc, value) => acc + value, 0) / values.length);
 }
 
-// Build reverse lookup: stateId → array of region objects (multiple cities can be in same state)
 function buildStateLookup(regions) {
-    const map = {};
-    regions.forEach(region => {
-        const sid = cityStateMap[region.region];
-        if (!sid) return;
-        if (!map[sid]) map[sid] = [];
-        map[sid].push(region);
+    const lookup = {};
+    regions.forEach((region) => {
+        const stateId = cityStateMap[region.region];
+        if (!stateId) {
+            return;
+        }
+        if (!lookup[stateId]) {
+            lookup[stateId] = [];
+        }
+        lookup[stateId].push(region);
     });
-    return map;
+    return lookup;
 }
 
-// Paint all SVG state paths
+function pickBestRegion(regions) {
+    return regions.reduce((best, candidate) => {
+        if (!best) {
+            return candidate;
+        }
+        return candidate.confidence_score > best.confidence_score ? candidate : best;
+    }, null);
+}
+
 function paintSVGStates(regions, overlayEnabled) {
     const stateLookup = buildStateLookup(regions);
-
-    // Reset all paths to base color — use style.fill so it beats SVG presentation attrs
-    document.querySelectorAll('#mapStage svg path').forEach(path => {
+    document.querySelectorAll("#mapStage svg path").forEach((path) => {
         path.style.fill = baseStateColor;
-        path.style.cursor = 'default';
-        path.style.transition = 'fill 0.2s ease';
-        path.style.pointerEvents = 'all';
+        path.style.cursor = "default";
+        path.style.transition = "fill 0.2s ease";
+        path.style.pointerEvents = "all";
+        path.setAttribute("stroke", "#ffffff");
+        path.setAttribute("stroke-width", "0.8");
     });
 
-    // Color states that have data
     Object.entries(stateLookup).forEach(([stateId, stateRegions]) => {
         const path = document.getElementById(stateId);
-        if (!path) return;
-
-        // If multiple cities in same state, pick the one with highest confidence
-        const best = stateRegions.reduce((a, b) => a.confidence_score > b.confidence_score ? a : b);
-        const color = overlayEnabled ? overlayColor : actionColors[best.color];
-        path.style.fill = color;
-        path.style.opacity = overlayEnabled ? '0.75' : '0.9';
-        path.style.cursor = 'pointer';
-        path.setAttribute('stroke', '#ffffff');
-        path.setAttribute('stroke-width', '0.8');
+        const best = pickBestRegion(stateRegions);
+        if (!path || !best) {
+            return;
+        }
+        path.style.fill = overlayEnabled ? overlayColor : actionColors[best.color];
+        path.style.opacity = overlayEnabled ? "0.75" : "0.9";
+        path.style.cursor = "pointer";
     });
 }
 
-// Active state tracking
-let activeStateId = null;
-
 function setActiveState(stateId) {
-    // Reset previous
     if (activeStateId) {
-        const prev = document.getElementById(activeStateId);
-        if (prev) {
-            prev.setAttribute('stroke-width', '0.8');
-            prev.setAttribute('stroke', '#ffffff');
+        const previous = document.getElementById(activeStateId);
+        if (previous) {
+            previous.setAttribute("stroke-width", "0.8");
+            previous.setAttribute("stroke", "#ffffff");
         }
     }
     activeStateId = stateId;
     if (stateId) {
-        const cur = document.getElementById(stateId);
-        if (cur) {
-            cur.setAttribute('stroke', '#7ec8f7');
-            cur.setAttribute('stroke-width', '2.5');
+        const current = document.getElementById(stateId);
+        if (current) {
+            current.setAttribute("stroke", "#7ec8f7");
+            current.setAttribute("stroke-width", "2.5");
         }
     }
 }
 
+function positionTooltip(event) {
+    const tooltip = document.getElementById("mapTooltip");
+    if (!tooltip) {
+        return;
+    }
+    let x = event.clientX + 12;
+    let y = event.clientY + 12;
+    if (x + 220 > window.innerWidth) {
+        x = event.clientX - 210;
+    }
+    if (y + 110 > window.innerHeight) {
+        y = event.clientY - 90;
+    }
+    tooltip.style.left = `${x}px`;
+    tooltip.style.top = `${y}px`;
+}
+
 function bindSVGInteraction(regions, overlayEnabled) {
     const stateLookup = buildStateLookup(regions);
-    const tooltip = document.getElementById('mapTooltip');
+    const tooltip = document.getElementById("mapTooltip");
 
-    // Remove old listeners by cloning — simplest way to clear all handlers
     Object.entries(stateLookup).forEach(([stateId, stateRegions]) => {
         const path = document.getElementById(stateId);
-        if (!path) return;
+        if (!path) {
+            return;
+        }
 
-        const fresh = path.cloneNode(true);
-        path.parentNode.replaceChild(fresh, path);
+        const freshPath = path.cloneNode(true);
+        path.parentNode.replaceChild(freshPath, path);
+        const best = pickBestRegion(stateRegions);
+        if (!best) {
+            return;
+        }
 
-        const best = stateRegions.reduce((a, b) => a.confidence_score > b.confidence_score ? a : b);
-
-        fresh.addEventListener('mouseenter', (e) => {
+        freshPath.addEventListener("mouseenter", (event) => {
             if (stateId !== activeStateId) {
-                fresh.style.opacity = '1';
-                fresh.setAttribute('stroke', '#a8d4f7');
-                fresh.setAttribute('stroke-width', '1.5');
+                freshPath.style.opacity = "1";
+                freshPath.setAttribute("stroke", "#60a5fa");
+                freshPath.setAttribute("stroke-width", "2");
             }
-            const cityList = stateRegions.map(r => r.region).join(' / ');
             tooltip.innerHTML = `
-                <div class="fw-semibold">${cityList}</div>
-                <div class="small">${best.action} &mdash; ${best.confidence_score}/100</div>
+                <div class="fw-semibold mb-1" style="font-size: 14px;">${best.region}</div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="status-pill ${best.color}" style="font-size: 10px; padding: 2px 8px;">${best.action}</span>
+                    <span class="small">Confidence: ${best.confidence_score}/100</span>
+                </div>
                 <div class="small text-secondary">${best.recommended_variant}</div>
+                <div class="small" style="color: #60a5fa; margin-top: 4px;">Click to view details →</div>
             `;
-            tooltip.classList.remove('d-none');
-            positionTooltip(e);
+            tooltip.classList.remove("d-none");
+            positionTooltip(event);
         });
 
-        fresh.addEventListener('mousemove', positionTooltip);
+        freshPath.addEventListener("mousemove", positionTooltip);
 
-        fresh.addEventListener('mouseleave', () => {
+        freshPath.addEventListener("mouseleave", () => {
             if (stateId !== activeStateId) {
-                const c = overlayEnabled ? overlayColor : actionColors[best.color];
-                fresh.style.fill = c;
-                fresh.style.opacity = overlayEnabled ? '0.75' : '0.9';
-                fresh.setAttribute('stroke', '#ffffff');
-                fresh.setAttribute('stroke-width', '0.8');
+                freshPath.style.fill = overlayEnabled ? overlayColor : actionColors[best.color];
+                freshPath.style.opacity = overlayEnabled ? "0.75" : "0.9";
+                freshPath.setAttribute("stroke", "#ffffff");
+                freshPath.setAttribute("stroke-width", "0.8");
             }
-            tooltip.classList.add('d-none');
+            tooltip.classList.add("d-none");
         });
 
-        fresh.addEventListener('click', () => {
+        freshPath.addEventListener("click", () => {
             setActiveState(stateId);
             paintRegion(best);
-            const c = overlayEnabled ? overlayColor : actionColors[best.color];
-            fresh.style.fill = c;
-            fresh.style.opacity = '1';
+            freshPath.style.fill = overlayEnabled ? overlayColor : actionColors[best.color];
+            freshPath.style.opacity = "1";
         });
     });
 }
 
-function positionTooltip(e) {
-    const tooltip = document.getElementById('mapTooltip');
-    const stage = document.getElementById('mapStage');
-    if (!stage) return;
-    const rect = stage.getBoundingClientRect();
-    let x = e.clientX - rect.left + 12;
-    let y = e.clientY - rect.top + 12;
-    // Keep within bounds
-    if (x + 180 > rect.width) x = e.clientX - rect.left - 170;
-    tooltip.style.left = x + 'px';
-    tooltip.style.top  = y + 'px';
-}
-
 function paintRegion(region) {
     document.getElementById("selectedRegionTitle").textContent = `${region.region} | ${toTitle(region.signals.demand_direction)} demand`;
-    document.getElementById("sellThroughValue").textContent = `${region.signals.sell_through}%`;
-    document.getElementById("sellThroughBar").style.width = `${region.signals.sell_through}%`;
+    
+    // Sell-through with visual feedback
+    const sellThrough = region.signals.sell_through;
+    document.getElementById("sellThroughValue").textContent = `${sellThrough}%`;
+    document.getElementById("sellThroughBar").style.width = `${sellThrough}%`;
+    
+    const sellThroughTrend = document.getElementById("sellThroughTrend");
+    if (sellThrough >= 85) {
+        sellThroughTrend.className = "metric-trend up";
+        sellThroughTrend.innerHTML = '<span>↑</span><span>Strong</span>';
+        sellThroughTrend.style.display = 'inline-flex';
+    } else if (sellThrough >= 70) {
+        sellThroughTrend.className = "metric-trend neutral";
+        sellThroughTrend.innerHTML = '<span>→</span><span>Moderate</span>';
+        sellThroughTrend.style.display = 'inline-flex';
+    } else {
+        sellThroughTrend.className = "metric-trend down";
+        sellThroughTrend.innerHTML = '<span>↓</span><span>Weak</span>';
+        sellThroughTrend.style.display = 'inline-flex';
+    }
 
+    // Conversion with trend
     const conversionScaled = Math.min(100, Math.round(region.signals.inquiry_to_booking * 7.5));
-    document.getElementById("conversionValue").textContent = `${region.signals.inquiry_to_booking}% (${region.signals.conversion_trend})`;
+    document.getElementById("conversionValue").textContent = `${region.signals.inquiry_to_booking}%`;
     document.getElementById("conversionBar").style.width = `${conversionScaled}%`;
+    
+    const conversionTrend = document.getElementById("conversionTrend");
+    const trendText = document.getElementById("conversionTrendText");
+    const trend = region.signals.conversion_trend;
+    
+    if (trend === 'rising') {
+        conversionTrend.className = "metric-trend up";
+        trendText.innerHTML = '↑ Rising';
+    } else if (trend === 'falling') {
+        conversionTrend.className = "metric-trend down";
+        trendText.innerHTML = '↓ Falling';
+    } else {
+        conversionTrend.className = "metric-trend neutral";
+        trendText.innerHTML = '→ Stable';
+    }
+    conversionTrend.style.display = 'inline-flex';
 
+    // Gap intensity
     const gapIntensity = computeGapIntensity(region);
     document.getElementById("gapValue").textContent = `${gapIntensity}/100`;
     document.getElementById("gapBar").style.width = `${gapIntensity}%`;
 
+    // Buyer class chips with animation
     const chips = document.getElementById("buyerClassChips");
     chips.innerHTML = "";
     Object.entries(region.buyer_class_mix)
-        .sort((a, b) => b[1] - a[1])
+        .sort((left, right) => right[1] - left[1])
         .forEach(([name, value]) => {
-            const col = document.createElement("div");
-            col.className = "col-6";
-            col.innerHTML = `<div class="buyer-chip d-flex justify-content-between"><span>${name}</span><strong>${value}%</strong></div>`;
-            chips.appendChild(col);
+            const column = document.createElement("div");
+            column.className = "col-6";
+            column.innerHTML = `<div class="buyer-chip d-flex justify-content-between"><span>${name}</span><strong>${value}%</strong></div>`;
+            chips.appendChild(column);
         });
 
+    // Dispatch panel styling
     const panel = document.getElementById("recommendationPanel");
     panel.classList.remove("green", "amber", "red");
     panel.classList.add(region.color);
 
     const actionBadge = document.getElementById("actionBadge");
-    actionBadge.textContent = `${region.action}`;
-    actionBadge.className = `status-pill ${region.color}`;
+    actionBadge.textContent = region.action;
+    actionBadge.className = `action-badge-large ${region.color}`;
 
+    // Dispatch details
     document.getElementById("buyerClass").textContent = region.dominant_buyer_class;
     document.getElementById("variant").textContent = region.recommended_variant;
-    document.getElementById("volume").textContent = `${region.recommended_volume} units this month`;
+    document.getElementById("volume").textContent = `${region.recommended_volume} units`;
     document.getElementById("emi").textContent = region.price_window;
     document.getElementById("confidence").textContent = `${region.confidence_score}/100`;
     document.getElementById("topGap").textContent = region.top_competitive_gap;
@@ -205,61 +253,76 @@ function paintRegion(region) {
 
 function bootDashboard() {
     const regions = window.drivenRegions || [];
-    let overlayEnabled = false;
+    if (!regions.length) {
+        return;
+    }
 
-    // Wait for SVG to be in DOM (it's inline so it's immediate)
+    let overlayEnabled = false;
     paintSVGStates(regions, overlayEnabled);
     bindSVGInteraction(regions, overlayEnabled);
 
-    // Style the SVG to fit the container
-    const svg = document.querySelector('#mapStage svg');
+    const svg = document.querySelector("#mapStage svg");
     if (svg) {
-        svg.setAttribute('width', '100%');
-        svg.setAttribute('height', '100%');
-        svg.style.display = 'block';
+        svg.setAttribute("width", "100%");
+        svg.setAttribute("height", "100%");
+        svg.style.display = "block";
+    }
+
+    const initialRegion = pickBestRegion(regions);
+    if (initialRegion) {
+        setActiveState(cityStateMap[initialRegion.region]);
+        paintRegion(initialRegion);
     }
 
     const toggle = document.getElementById("gapOverlayToggle");
-    if (!toggle) return;
+    if (!toggle) {
+        return;
+    }
     toggle.addEventListener("change", (event) => {
         overlayEnabled = event.target.checked;
         paintSVGStates(regions, overlayEnabled);
-        // Re-bind with updated overlay state
         bindSVGInteraction(regions, overlayEnabled);
-        // Re-activate selected state
-        if (activeStateId) setActiveState(activeStateId);
+        if (activeStateId) {
+            setActiveState(activeStateId);
+        }
     });
 }
 
 function heatClass(value) {
-    if (value >= 65) return "heat-strong";
-    if (value >= 50) return "heat-mid";
+    if (value >= 65) {
+        return "heat-strong";
+    }
+    if (value >= 50) {
+        return "heat-mid";
+    }
     return "heat-low";
 }
 
 function renderGapHeatmap(rows) {
     const table = document.getElementById("gapHeatTableBody");
-    if (!table) return;
+    if (!table) {
+        return;
+    }
     table.innerHTML = "";
-
     rows.forEach((row) => {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
+        const tableRow = document.createElement("tr");
+        tableRow.innerHTML = `
             <td>${row.region}</td>
             <td class="gap-cell ${heatClass(row.pricing_gap)}">${row.pricing_gap}</td>
             <td class="gap-cell ${heatClass(row.sentiment_failure)}">${row.sentiment_failure}</td>
             <td class="gap-cell ${heatClass(row.variant_mismatch)}">${row.variant_mismatch}</td>
             <td class="gap-cell ${heatClass(row.service_hole)}">${row.service_hole}</td>
         `;
-        table.appendChild(tr);
+        table.appendChild(tableRow);
     });
 }
 
 function bootAnalytics() {
     const payload = window.analyticsPayload;
-    if (!payload || typeof Chart === "undefined") return;
+    if (!payload || typeof Chart === "undefined") {
+        return;
+    }
 
-    // Action Split — Doughnut
     new Chart(document.getElementById("actionChart"), {
         type: "doughnut",
         data: {
@@ -279,16 +342,10 @@ function bootAnalytics() {
                     position: "bottom",
                     labels: { color: "#dce6fa", boxWidth: 14, padding: 14, font: { size: 12 } },
                 },
-                tooltip: {
-                    callbacks: {
-                        label: ctx => ` ${ctx.label}: ${ctx.parsed} regions`
-                    }
-                }
             },
         },
     });
 
-    // Confidence by region — Horizontal Bar
     new Chart(document.getElementById("confidenceChart"), {
         type: "bar",
         data: {
@@ -296,10 +353,13 @@ function bootAnalytics() {
             datasets: [{
                 label: "Confidence Score",
                 data: payload.confidence_series,
-                backgroundColor: payload.region_names.map((_, i) => {
-                    const score = payload.confidence_series[i];
-                    if (score >= 75) return "#27c676";
-                    if (score >= 55) return "#f3b64d";
+                backgroundColor: payload.confidence_series.map((score) => {
+                    if (score >= 75) {
+                        return "#27c676";
+                    }
+                    if (score >= 55) {
+                        return "#f3b64d";
+                    }
                     return "#ef5d5d";
                 }),
                 borderRadius: 6,
@@ -323,27 +383,17 @@ function bootAnalytics() {
             },
             plugins: {
                 legend: { display: false },
-                tooltip: {
-                    callbacks: {
-                        label: ctx => ` Score: ${ctx.parsed.x}/100`
-                    }
-                }
             },
         },
     });
 
-    // Demand Direction — Vertical Bar
     new Chart(document.getElementById("demandDirectionChart"), {
         type: "bar",
         data: {
-            labels: ["Rising ↑", "Flat →", "Falling ↓"],
+            labels: ["Rising", "Flat", "Falling"],
             datasets: [{
-                label: "Regions",
-                data: [
-                    payload.demand_directions.rising,
-                    payload.demand_directions.flat,
-                    payload.demand_directions.falling,
-                ],
+                label: "Markets",
+                data: [payload.demand_directions.rising, payload.demand_directions.flat, payload.demand_directions.falling],
                 backgroundColor: ["#27c676", "#f3b64d", "#ef5d5d"],
                 borderRadius: 8,
                 borderSkipped: false,
@@ -367,7 +417,6 @@ function bootAnalytics() {
         },
     });
 
-    // Buyer Class — Doughnut (replacing polarArea for clarity)
     new Chart(document.getElementById("buyerClassChart"), {
         type: "doughnut",
         data: {
@@ -387,11 +436,6 @@ function bootAnalytics() {
                     position: "right",
                     labels: { color: "#dce6fa", boxWidth: 12, padding: 10, font: { size: 11 } },
                 },
-                tooltip: {
-                    callbacks: {
-                        label: ctx => ` ${ctx.label}: ${ctx.parsed}%`
-                    }
-                }
             },
         },
     });
@@ -406,4 +450,3 @@ document.addEventListener("DOMContentLoaded", () => {
         bootAnalytics();
     }
 });
-
